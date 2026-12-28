@@ -97,7 +97,15 @@ const cleanItem = x => {
   if (!name || !okCat(x.cat) || !(cr >= 0 && cr <= 12) || !(waive >= 0 && waive <= 12)) return null;
   return { name, from: str(x.from, 60), cr, cat: x.cat, ...(waive && { waive }), ...(x.cat === 'gen' && DOMAINS.includes(x.dom) && { dom: x.dom }), ...(x.zh === true && { zh: true }), ...(REQUIRED.some(r => r.id === x.req) && { req: x.req }), ...(/^[A-Z0-9]{3,12}$/.test(x.base) && { base: x.base }) };
 };
+const PAST = ['1131', '1132', '1141', '1142'], int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+// 歷史課表的一門課，只做紀錄，不算學分
+export const cleanOld = d => {
+  const name = str(d?.name, 60), cr = Number(d?.cr); if (!PAST.includes(d?.term) || !/^[A-Za-z0-9-]{3,24}$/.test(d.code) || !name || !(cr >= 0 && cr <= 12) || !Array.isArray(d.s)) return null;
+  const s = d.s.slice(0, 10).filter(x => int(x?.d, 0, 6) && int(x.a, 1, 15) && int(x.b, x.a, 15)).map(x => ({ d: x.d, a: x.a, b: x.b, r: str(x.r, 20) }));
+  return { k: 'old', term: d.term, code: d.code, name, cr, t: str(d.t, 40), s };
+};
 const cleanDoc = d => {
+  if (d?.k === 'old') return cleanOld(d);
   if (d?.k === 'set') return { k: 'set', pe: d.pe === true, cap: d.cap >= 1 && d.cap <= 40 ? Math.round(d.cap) : 22, plan: d.plan === 'B' ? 'B' : 'A' };
   if (!['now', 'pick'].includes(d?.k) || !/^[A-Z0-9-]{5,24}$/.test(d.code)) return null;
   const term = d.term || '1152'; if (d.k === 'pick' && (!TERM_IDS.includes(term) || term === '1151' || !['A', 'B'].includes(d.plan))) return null;
@@ -105,7 +113,7 @@ const cleanDoc = d => {
 };
 
 export const docKey = (t, p, code) => t === '1151' ? 'now-' + code : t === '1152' ? `pick-${p}-${code}` : `pick-${p}-${t}-${code}`;
-export const exportData = (items, docs) => JSON.stringify({ app: 'credit-planner', v: 1, exempt: items.map(({ id, st, ...x }) => x), docs: docs.filter(d => ['now', 'pick', 'set'].includes(d.k)) });
+export const exportData = (items, docs) => JSON.stringify({ app: 'credit-planner', v: 1, exempt: items.map(({ id, st, ...x }) => x), docs: docs.filter(d => ['now', 'pick', 'set', 'old'].includes(d.k)) });
 
 // 接受 APP 匯出的資料，或一行一門課的文字：課名，學分，類別，領域
 export function parseImport(text, courses) {
@@ -114,7 +122,7 @@ export function parseImport(text, courses) {
     let j; try { j = JSON.parse(text); } catch { return { error: '這段資料不完整，可能沒有全部複製到。請重新複製一次。' }; }
     const raw = Array.isArray(j) ? j : j.exempt; if (!Array.isArray(raw)) return { error: '這不是這個 APP 的資料。' };
     const items = raw.slice(0, 300).map(cleanItem), ds = Array.isArray(j.docs) ? j.docs.slice(0, 500).map(cleanDoc).filter(Boolean) : null;
-    return { items: items.filter(Boolean), bad: items.filter(x => !x).length, docs: ds && ds.map(d => [d.k === 'set' ? 'settings' : docKey(d.k === 'now' ? '1151' : d.term, d.plan, d.code), d]) };
+    return { items: items.filter(Boolean), bad: items.filter(x => !x).length, docs: ds && ds.map(d => [d.k === 'set' ? 'settings' : d.k === 'old' ? `old-${d.term}-${d.code}` : docKey(d.k === 'now' ? '1151' : d.term, d.plan, d.code), d]) };
   }
   const items = [], wrong = [];
   for (const l of text.split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 300)) {

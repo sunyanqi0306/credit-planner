@@ -17,16 +17,19 @@
 <main class="wrap"><div id="install" hidden><div><strong>裝到手機主畫面</strong><p></p></div><div class="btns"><button class="main" hidden>安裝</button><button class="no">不用了</button></div></div>
 <section id="v-overview"><div id="start" class="start" hidden><div><strong>先放進你的抵免資料</strong><p>匯入後，還差多少學分才會準。</p></div><button class="main" data-a="goimport">去匯入</button></div><div class="bento"><div id="hero" class="hero"></div><div id="tiles" class="tiles"></div></div>
 <h2>各學期安排</h2><div id="road" class="road"></div>
+<h2>歷史課表</h2><p class="mut">113 和 114 學年的課表，只做紀錄，不會重複計算學分。點學期可以查看，或匯入課表圖片。</p><div id="past" class="road four"></div>
 <div class="two"><div><h2>還沒排的必修</h2><div id="reqs"></div></div>
 <div><h2>通識領域</h2><div id="gen"></div><h2>畢業製作的順序</h2><div id="path"></div><h2>要跟學校確認的事</h2><div id="ask"></div></div></div></section>
 <section id="v-plan" hidden><div id="bar" class="bar"></div><p id="ref" class="ref" hidden></p>
+<div id="scan-plan"></div><input id="imgfile" type="file" accept="image/*" multiple hidden>
 <div class="work"><div class="stick"><div id="board" class="board"></div></div>
 <div class="side"><div id="tabs" class="seg full" role="group" aria-label="右側內容"></div>
 <div id="p-find"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="search" autocomplete="off" placeholder="課名、老師或課程簡碼" aria-label="搜尋課名、老師或課程簡碼"></label>
 <div id="filters"></div><p id="count" class="mut" role="status"></p><div id="results"></div></div>
 <div id="p-picked" hidden></div><div id="p-cmp" hidden></div></div></div></section>
 <section id="v-exempt" hidden><h2>匯入與備份</h2>
-<div class="io"><div class="box"><h3>匯入抵免資料</h3><label class="mut" for="imtext">貼上從另一台裝置複製的資料，或自己打，一行一門課：課名，學分，類別</label>
+<div class="box photo"><div><h3>用照片匯入抵免單</h3><p class="mut">拍下或選擇「抵免學科確認單」，可以一次選好幾張。<span id="priv"></span></p></div><button id="photogo" class="main" data-a="photo" data-id="exempt">選擇照片</button></div><div id="scan-exempt"></div>
+<div class="io"><div class="box"><h3>貼文字或備份</h3><label class="mut" for="imtext">貼上從另一台裝置複製的資料，或自己打，一行一門課：課名，學分，類別</label>
 <textarea id="imtext" rows="5" autocomplete="off" placeholder="劇本寫作，2，系必&#10;桌球技術與實務，2，通識，運動與健康&#10;體育（一），2，校必，免修"></textarea>
 <div class="btns"><button id="imgo" class="main" data-a="imgo">讀取內容</button><button id="filego" data-a="filego">選擇備份檔</button><input id="imfile" type="file" accept=".json,.txt,application/json,text/plain" hidden></div><div id="impre" role="status"></div></div>
 <div class="box"><h3>手動加一門</h3><form id="addform"><label>課名<input id="aname" maxlength="60" required autocomplete="off"></label><div class="pair"><label>學分<input id="acr" type="number" inputmode="numeric" min="1" max="12" value="2" required></label><label>類別<select id="acat"></select></label></div><label class="ck"><input type="checkbox" id="awv">免修，不給學分</label><button id="addgo" class="main">加入清單</button></form>

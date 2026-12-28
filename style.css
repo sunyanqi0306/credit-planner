@@ -62,3 +62,11 @@ textarea,.box input:not([type=checkbox]),.box select{width:100%;font:inherit;fon
 #notice button{margin-left:12px;background:var(--on);color:var(--onink)}
 #notice{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:8}
 @media(max-width:640px){.ex .act{flex:none}.ex .act .sels{width:114px;flex:none}.ex .pill{width:100%}}
+.k-none{--b:var(--fill);--t:var(--ink);--s:var(--mut)}
+.four{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px}.ph{background:light-dark(#e4dcff,#31275c);color:light-dark(#4a31ab,#cbbdff);font-weight:700}
+.photo{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}.photo button{flex:none}.scan{margin:14px 0 16px}
+.prog{height:6px;border-radius:3px;background:var(--fill);overflow:hidden;margin:12px 0}.prog i{display:block;height:100%;width:35%;border-radius:3px;background:#8f74f0;animation:pg 1.4s ease-in-out infinite alternate}@keyframes pg{to{transform:translateX(186%)}}@media(prefers-reduced-motion:reduce){.prog i{animation:none;width:100%}}
+.sr{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:start}.sr:first-of-type{margin-top:10px}.sr>input{margin-top:15px}.sr.off>div{opacity:.55}.sr strong{display:block;padding-top:12px}.srx{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:4px}.box .srx label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.box .srx input:not([type=checkbox]){width:62px;text-align:center}.box .srx select{width:auto}.box .srx input[type=checkbox]{margin:0}
+#oldform{margin-top:14px;gap:10px;display:grid}.quad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:640px){.photo{flex-direction:column;align-items:stretch}.seg span{padding:0 6px 0 2px}.bar .ph{width:100%}}
+.srx{gap:6px 9px}.box .srx label,.box .srx input,.box .srx select{margin:0}.box .srx label{gap:5px}.box .srx input:not([type=checkbox]){width:48px;padding-inline:4px}.box .srx select{padding-inline:9px}#bar{scroll-margin-top:60px}
