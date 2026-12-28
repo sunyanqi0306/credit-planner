@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<title>畢業學分與預選課表</title>
+<meta name="claude:search" content="世新大學電影組的畢業學分追蹤與排課工具。用圓環和色塊顯示校必、院必、系必、通識、專業選修、外系各剩多少學分，列出抵免課程，並可切換學年和學期搜尋課程、排進週課表、檢查衝堂與擋修，比較兩套選課方案。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;800&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pwa.css"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="學分課表"><meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4f3f6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#131216" media="(prefers-color-scheme: dark)"></head><body>
+<header><div class="wrap"><h1>畢業學分與預選課表</h1>
+<nav aria-label="頁面">
+<a href="#overview"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M16 3.6A9 9 0 0 1 20.4 8H16z"/></svg>總覽</a>
+<a href="#plan"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9.5 10v10"/></svg>排課</a>
+<a href="#exempt"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg>抵免</a></nav></div></header>
+<p id="notice" role="status" hidden></p>
+<main class="wrap"><div id="install" hidden><div><strong>裝到手機主畫面</strong><p></p></div><div class="btns"><button class="main" hidden>安裝</button><button class="no">不用了</button></div></div>
+<section id="v-overview"><div id="start" class="start" hidden><div><strong>先放進你的抵免資料</strong><p>匯入後，還差多少學分才會準。</p></div><button class="main" data-a="goimport">去匯入</button></div><div class="bento"><div id="hero" class="hero"></div><div id="tiles" class="tiles"></div></div>
+<h2>各學期安排</h2><div id="road" class="road"></div>
+<div class="two"><div><h2>還沒排的必修</h2><div id="reqs"></div></div>
+<div><h2>通識領域</h2><div id="gen"></div><h2>畢業製作的順序</h2><div id="path"></div><h2>要跟學校確認的事</h2><div id="ask"></div></div></div></section>
+<section id="v-plan" hidden><div id="bar" class="bar"></div><p id="ref" class="ref" hidden></p>
+<div class="work"><div class="stick"><div id="board" class="board"></div></div>
+<div class="side"><div id="tabs" class="seg full" role="group" aria-label="右側內容"></div>
+<div id="p-find"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="search" autocomplete="off" placeholder="課名、老師或課程簡碼" aria-label="搜尋課名、老師或課程簡碼"></label>
+<div id="filters"></div><p id="count" class="mut" role="status"></p><div id="results"></div></div>
+<div id="p-picked" hidden></div><div id="p-cmp" hidden></div></div></div></section>
+<section id="v-exempt" hidden><h2>匯入與備份</h2>
+<div class="io"><div class="box"><h3>匯入抵免資料</h3><label class="mut" for="imtext">貼上從另一台裝置複製的資料，或自己打，一行一門課：課名，學分，類別</label>
+<textarea id="imtext" rows="5" autocomplete="off" placeholder="劇本寫作，2，系必&#10;桌球技術與實務，2，通識，運動與健康&#10;體育（一），2，校必，免修"></textarea>
+<div class="btns"><button id="imgo" class="main" data-a="imgo">讀取內容</button><button id="filego" data-a="filego">選擇備份檔</button><input id="imfile" type="file" accept=".json,.txt,application/json,text/plain" hidden></div><div id="impre" role="status"></div></div>
+<div class="box"><h3>手動加一門</h3><form id="addform"><label>課名<input id="aname" maxlength="60" required autocomplete="off"></label><div class="pair"><label>學分<input id="acr" type="number" inputmode="numeric" min="1" max="12" value="2" required></label><label>類別<select id="acat"></select></label></div><label class="ck"><input type="checkbox" id="awv">免修，不給學分</label><button id="addgo" class="main">加入清單</button></form>
+<h3>備份或搬到另一台</h3><p class="mut" id="where">資料只存在這台裝置。換手機或清除瀏覽器資料前，請先備份。</p><div class="btns"><button data-a="excopy">複製我的資料</button><button id="bsave" data-a="exsave">存成檔案</button></div></div></div>
+<h2>已抵免的課</h2><p class="mut" id="exsum"></p><p class="empty" id="exempty" hidden>還沒有抵免的課。用上面的匯入或手動加入。</p><div id="exlist" class="ex"></div></section>
+</main>
+<footer class="wrap"><p>課程資料取自世新大學「學期開課課程一覽表」，抓取日期 2026/12/29。這裡的預選不會送到學校，正式選課請到<a href="https://ap4.shu.edu.tw/stu1/stu1/sc01021.aspx">學校系統</a>核對後進行。</p></footer>
+<script type="module" src="app.js"></script>
+<script type="module" src="pwa.js"></script></body></html>
