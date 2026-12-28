@@ -147,7 +147,7 @@ function pastPlan() {
 function scanPanel(where) {
   const z = scan; if (!z || z.where !== where || (where === 'plan' && z.term !== ui.term)) return '';
   const head = where === 'plan' ? `匯入到 ${tn(z.term)}` : '從照片讀到的課';
-  if (z.busy) return `<div class="box scan"><h3>${head}</h3><p id="scanmsg" role="status">${esc(z.msg)}</p><div class="prog"><i></i></div>${inClaude ? '' : '<p class="mut">第一次要下載約 38 MB 的辨識工具，建議用 Wi-Fi。之後就不用再下載。</p>'}<div class="btns"><button data-a="scanx">取消</button></div></div>`;
+  if (z.busy) return `<div class="box scan"><h3>${head}</h3><p id="scanmsg" role="status">${esc(z.msg)}</p><div class="prog"><i></i></div>${inClaude ? '' : '<p class="mut">第一次要下載約 25 MB 的辨識工具，建議用 Wi-Fi。之後就不用再下載。</p>'}<div class="btns"><button data-a="scanx">取消</button></div></div>`;
   const again = `<button data-a="photo" data-id="${where}">換一張圖</button>${inClaude ? '' : '<button data-a="turn">把圖轉 90 度再讀</button>'}<button data-a="scanx">取消</button>`;
   if (z.error) return `<div class="box scan"><h3>${head}</h3><p class="w">${esc(z.error)}</p><div class="btns">${again}</div></div>`;
   const on = z.rows.filter(r => r.on), sus = z.rows.filter(r => r.why).length, inp = (i, k, v, x = '') => `<input data-ch="sc" data-id="${i}|${k}" data-k="z${i}${k}" value="${esc(v)}" ${x}>`;
