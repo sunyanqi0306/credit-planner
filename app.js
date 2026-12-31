@@ -40,7 +40,10 @@ async function connect() {
     const K = 'credit-planner'; try { docs = new Map(JSON.parse(localStorage.getItem(K) || '[]')); } catch {}
     const save = () => localStorage.setItem(K, JSON.stringify([...docs]));
     store = { set: async (id, d) => { docs.set(id, d); save(); render(); }, del: async id => { docs.delete(id); save(); render(); } };
-    ready = true; if (inClaude) say('目前只存在這台裝置的瀏覽器，換裝置看不到。'); else navigator.storage?.persist?.().catch(() => {}); render();
+    if (inClaude) say('目前只存在這台裝置的瀏覽器，換裝置看不到。'); else navigator.storage?.persist?.().catch(() => {});
+    // 手機版登入後，由 cloud.js 換成雲端的資料
+    if (!inClaude) { window.planner = { docs: () => new Map(docs), say, attach: s => { store = s; }, show: m => { docs = m; ready = true; say(''); render(); }, lock: t => { ready = false; say(t); render(); }, unlock: () => { ready = true; say(''); render(); } }; dispatchEvent(new Event('planner')); }
+    ready = inClaude || !localStorage.getItem('credit-planner-uid'); if (!ready) say('讀取雲端資料中'); render();
   }
 }
 const write = async p => { try { await p(); if (/^沒有存到/.test($('notice').textContent)) say(''); } catch { say('沒有存到。請檢查網路後再試一次。'); } };

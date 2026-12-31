@@ -12,9 +12,9 @@
 <nav aria-label="頁面">
 <a href="#overview"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M16 3.6A9 9 0 0 1 20.4 8H16z"/></svg>總覽</a>
 <a href="#plan"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9.5 10v10"/></svg>排課</a>
-<a href="#exempt"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg>抵免</a></nav></div></header>
+<a href="#exempt"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg>抵免</a></nav><button id="acctbtn" aria-controls="acct" aria-expanded="false" hidden>登入</button></div></header>
 <p id="notice" role="status" hidden></p>
-<main class="wrap"><div id="install" hidden><div><strong>裝到手機主畫面</strong><p></p></div><div class="btns"><button class="main" hidden>安裝</button><button class="no">不用了</button></div></div>
+<main class="wrap"><div id="acct" hidden></div><div id="install" hidden><div><strong>裝到手機主畫面</strong><p></p></div><div class="btns"><button class="main" hidden>安裝</button><button class="no">不用了</button></div></div>
 <section id="v-overview"><div id="start" class="start" hidden><div><strong>先放進你的抵免資料</strong><p>匯入後，還差多少學分才會準。</p></div><button class="main" data-a="goimport">去匯入</button></div><div class="bento"><div id="hero" class="hero"></div><div id="tiles" class="tiles"></div></div>
 <h2>各學期安排</h2><div id="road" class="road"></div>
 <h2>歷史課表</h2><p class="mut">113 和 114 學年的課表，只做紀錄，不會重複計算學分。點學期可以查看，或匯入課表圖片。</p><div id="past" class="road four"></div>
@@ -38,4 +38,4 @@
 </main>
 <footer class="wrap"><p>課程資料取自世新大學「學期開課課程一覽表」，抓取日期 2026/12/29。這裡的預選不會送到學校，正式選課請到<a href="https://ap4.shu.edu.tw/stu1/stu1/sc01021.aspx">學校系統</a>核對後進行。</p></footer>
 <script type="module" src="app.js"></script>
-<script type="module" src="pwa.js"></script></body></html>
+<script type="module" src="pwa.js"></script><script type="module" src="cloud.js"></script></body></html>
