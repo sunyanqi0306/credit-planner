@@ -42,7 +42,11 @@ async function connect() {
     store = { set: async (id, d) => { docs.set(id, d); save(); render(); }, del: async id => { docs.delete(id); save(); render(); } };
     if (inClaude) say('目前只存在這台裝置的瀏覽器，換裝置看不到。'); else navigator.storage?.persist?.().catch(() => {});
     // 手機版登入後，由 cloud.js 換成雲端的資料
-    if (!inClaude) { window.planner = { docs: () => new Map(docs), say, attach: s => { store = s; }, show: m => { docs = m; ready = true; say(''); render(); }, lock: t => { ready = false; say(t); render(); }, unlock: () => { ready = true; say(''); render(); } }; dispatchEvent(new Event('planner')); }
+    if (!inClaude) { window.planner = {
+      // 換新版前後：沒在輸入、讀圖或開著視窗才算有空，並記住看到哪裡
+      idle: () => !scan && !incoming && !openCat && !undo && !$('acct')?.innerHTML.includes('data-c="cloud"') && !($('acct') && !$('acct').hidden) && !document.activeElement?.matches('input,select,textarea') && !['imtext', 'aname', 'q'].some(i => $(i).value.trim()),
+      keep: () => sessionStorage.setItem('resume', JSON.stringify({ v: 2, ui, q: $('q').value, y: scrollY })),
+      docs: () => new Map(docs), say, attach: s => { store = s; }, show: m => { docs = m; ready = true; say(''); render(); }, lock: t => { ready = false; say(t); render(); }, unlock: () => { ready = true; say(''); render(); } }; dispatchEvent(new Event('planner')); }
     ready = inClaude || !localStorage.getItem('credit-planner-uid'); if (!ready) say('讀取雲端資料中'); render();
   }
 }
@@ -377,4 +381,5 @@ async function start(s) {
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ v: 2, ui, q: $('q').value }));
-hot?.ready ? hot.ready(start) : start(hot?.data);
+let back = null; try { back = !inClaude && JSON.parse(sessionStorage.getItem('resume')); sessionStorage.removeItem('resume'); } catch {}
+hot?.ready ? hot.ready(start) : start(back || hot?.data).then(() => { if (!back) return; scrollTo(0, back.y || 0); const t = '已經自動更新到最新版。'; if ($('notice').hidden) { say(t); setTimeout(() => { if ($('notice').textContent === t) say(''); }, 4000); } });
