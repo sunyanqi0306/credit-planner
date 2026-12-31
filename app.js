@@ -75,22 +75,44 @@ function ring(s) {
   return `<svg viewBox="0 0 200 200" role="img" aria-label="畢業 128 學分，還差 ${s.left}"><g transform="rotate(-90 100 100)">${h}</g></svg>`;
 }
 
+// 必修下次能修的學期；全年課的下半要接在上半之後
+const when = (r, recs) => { if (r.half === 'b') { const a = recs.find(x => x.t && x.req === r.base + 'a'); return a ? a.t.slice(0, 3) + '2' : 'wait'; } const has = t => L[t].some(c => baseOf(c.code) === r.base); return !r.half && has('1152') ? '1152' : has('1151') ? '1161' : ''; };
+// 還沒修也沒在修的必修（已經排好的也算缺，因為還沒修）
+const missing = (recs, id) => requiredLeft(recs.filter(r => r.st !== 'plan')).filter(r => r.cat === id);
+let openCat = '';
+function catBox(tl, s) {
+  const d = $('catbox'), c = s.cats.find(x => x.id === openCat); if (!c) { if (d.open) d.close(); return; }
+  const { recs } = tl, mine = k => recs.filter(r => r.cat === c.id && !r.dup && (r.st || 'done') === k), need = missing(recs, c.id), li = (n, x) => `<div class="li"><span>${esc(clean(n))}</span>${x}</div>`, mut = t => `<span class="mut">${t}</span>`;
+  const row = r => { const p = recs.find(x => x.st === 'plan' && x.req === r.id), t = when(r, recs), hint = r.id === 'RTF430a' ? '要先修完大三製作課' : t === 'wait' ? '要先修上學期' : t ? `${tn(t)}${t === '1152' ? ' 有開' : ' 再修'}` : '115 學年沒有開'; return `<div class="li"><span>${esc(r.name)}<small>${p ? '' : hint}</small></span>${p ? `<span class="tag k-${c.id}">${tn(p.t)} 已排</span>` : t && t !== 'wait' && r.id !== 'RTF430a' ? `<button data-a="find" data-id="${t}|${r.base}" aria-label="找${esc(r.name)}的班次">找班次</button>` : ''}</div>`; };
+  const plan = mine('plan').filter(r => !need.some(q => q.id === r.req)), sec = (t, l) => l.length ? `<h3>${t}</h3><div class="list">${l.join('')}</div>` : '';
+  const free = { gen: () => { const g = s.gen, no = DOMAINS.filter(x => !g.domains.includes(x)); return `<p>${g.domains.length >= 4 ? '四個不同領域已經湊齊，剩下的學分可以選任何領域。' : `還要 ${4 - g.domains.length} 個不同領域，可以從這些選：${no.join('、')}。`}${g.zh < 2 ? '另外要有中國語文 2 學分。' : ''}</p>`; },
+    elective: () => { const made = summarize(recs).production; return `<p>這一類沒有指定課程，但製作課四門至少要選一門。</p><h3>製作課</h3><div class="list">${PRODUCTION.map(p => li(p.name, made.includes(p.name) ? `<span class="tag k-elective">已排</span>` : mut(p.cr + ' 學分'))).join('')}</div>`; },
+    outside: () => '<p>這一類沒有指定課程，外系的課都可以算。</p>' }[c.id];
+  const doing = c.left ? `還差 <span class="num">${c.left}</span> 學分` : c.done + c.waive >= c.need ? '已經修滿' : '這學期修完就滿';
+  d.className = 'k-' + c.id;
+  d.innerHTML = `<div class="cb"><div class="ch"><div><h2 id="cbt">${c.name}</h2><p>${doing}</p></div><button data-a="cat" data-id="" class="add" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>${sec(`還缺的必修 ${need.length} 門`, need.map(row))}${free ? `${free()}${c.left ? `<div class="btns"><button class="main" data-a="findcat" data-id="${c.id}">找${c.name}的課</button></div>` : ''}` : need.length ? '' : '<p>必修沒有缺。</p>'}${sec('未來已排', plan.map(r => li(r.name, mut(`${tn(r.t)}，${r.cr} 學分`))))}${sec('正在修', mine('now').map(r => li(r.name, mut(r.cr + ' 學分'))))}${sec('已修過（含抵免）', mine('done').map(r => li(r.name, mut(r.waive ? '免修' : r.cr + ' 學分'))))}</div>`;
+  if (!d.open) { d.showModal(); d.scrollTop = 0; }
+}
+
 function overview(tl, s) {
-  const st = cfg(), tot = k => s.cats.reduce((a, c) => a + c[k], 0), { recs, per } = tl, ahead = recs.reduce((a, r) => a + (r.st === 'plan' ? r.cr : 0), 0), made = summarize(recs, st).production;
+  const st = cfg(), tot = k => s.cats.reduce((a, c) => a + c[k], 0), { recs, per } = tl, ahead = recs.reduce((a, r) => a + (r.st === 'plan' ? r.cr : 0), 0), made = summarize(recs, st).production, extra = tot('done') + tot('now') + s.left - 128;
+  const part = (k, n, v, t) => `<div><dt><i class="${k}"></i>${n}</dt><dd><span class="num">${v}</span> 學分</dd><dd class="sub">${t}</dd></div>`;
+  const notes = [s.gap ? `未來的學分包含免修沒給的 ${s.gap} 學分。` : '', extra > 0 ? `有 ${extra} 學分超過該類上限，不計入 128。` : ''].filter(Boolean);
   $('start').hidden = !ready || exRecs().length > 0;
-  $('hero').innerHTML = `<div class="ring">${ring(s)}<div class="mid"><span>還差</span><span class="num">${s.left}</span><span>學分畢業</span></div></div><p>已抵免 ${tot('done')}，修習中 ${tot('now')}。${ahead ? `之後排的 ${ahead} 學分還沒修，沒有算進來。` : ''}${s.gap ? `還差的學分包含免修沒給的 ${s.gap} 學分。` : ''}</p>`;
+  $('hero').innerHTML = `<div class="ring">${ring(s)}<div class="mid"><span>還差</span><span class="num">${s.left}</span><span>學分畢業</span></div></div><dl class="parts">${part('done', '已修過', tot('done'), '含抵免')}${part('now', '正在修', tot('now'), '這學期')}${part('next', '未來', s.left, ahead ? `已排 ${ahead}` : '還沒排')}</dl>${notes.length ? `<p>${notes.join('')}</p>` : ''}`;
   $('tiles').innerHTML = s.cats.map(c => { let l = c.need; const w = k => { const n = Math.min(l, c[k]); l -= n; return n / c.need * 100; };
-    return `<div class="tile k-${c.id}"><strong>${c.name}</strong><div class="v">${c.left ? `<span class="num">${c.left}</span>學分待修` : `<span class="num">0</span>${c.done + c.waive >= c.need ? '已經修滿' : '這學期修完就滿'}`}</div><div><div class="meter"><i style="width:${w('done') + w('waive')}%"></i><i class="now" style="width:${w('now')}%"></i><i class="plan" style="width:${w('plan')}%"></i></div><small>${c.need - c.left} / ${c.need}${c.over ? `，多出 ${c.over} 不計入` : ''}</small></div></div>`; }).join('');
+    const miss = missing(recs, c.id).length;
+    return `<button class="tile k-${c.id}" data-a="cat" data-id="${c.id}" data-k="q${c.id}" aria-haspopup="dialog"><strong>${c.name}</strong><span class="v">${c.left ? `<span class="num">${c.left}</span>學分待修` : `<span class="num">0</span>${c.done + c.waive >= c.need ? '已經修滿' : '這學期修完就滿'}`}</span><span><span class="meter"><i style="width:${w('done') + w('waive')}%"></i><i class="now" style="width:${w('now')}%"></i></span><small>${c.need - c.left} / ${c.need}${c.over ? `，多出 ${c.over} 不計入` : ''}</small><small class="go">${miss ? `看缺的 ${miss} 門課` : '看明細'}</small></span></button>`; }).join('');
   $('road').innerHTML = TERMS.map(t => { const { rows, cr } = per[t]; return `<button data-a="term" data-id="${t}" data-k="t${t}"><span class="top">${tn(t)}<small>${t === '1151' ? '這學期，' : ''}${cr ? cr + ' 學分' : '還沒排'}</small></span><span class="chips">${rows.slice(0, 5).map(x => `<span class="chip k-${x.r.cat}">${esc(clean(x.c.name))}</span>`).join('')}${rows.length > 5 ? `<small class="mut">還有 ${rows.length - 5} 門</small>` : ''}</span></button>`; }).join('');
   $('past').innerHTML = PAST.map(t => { const l = oldRows(t); return `<button data-a="term" data-id="${t}" data-k="h${t}"><span class="top">${tn(t)}<small>${l.length ? `${l.length} 門，${l.reduce((a, x) => a + x.c.cr, 0)} 學分` : '還沒加入'}</small></span><span class="chips">${l.slice(0, 5).map(x => `<span class="chip k-${x.r.cat}">${esc(x.c.name)}</span>`).join('')}${l.length > 5 ? `<small class="mut">還有 ${l.length - 5} 門</small>` : ''}</span></button>`; }).join('');
   const rl = requiredLeft(recs);
-  const when = r => { if (r.half === 'b') { const a = recs.find(x => x.t && x.req === r.base + 'a'); return a ? a.t.slice(0, 3) + '2' : 'wait'; } const has = t => L[t].some(c => baseOf(c.code) === r.base); return !r.half && has('1152') ? '1152' : has('1151') ? '1161' : ''; };
-  const g = [['1152', '115-2 有開'], ['1161', '下次在 116-1（依 115-1 課表推估）'], ['1162', '接在 116-2'], ['1172', '接在 117-2'], ['wait', '全年課，要先排上學期'], ['', '115 學年沒有開']].map(([t, n]) => [t, n, rl.filter(r => when(r) === t)]).filter(x => x[2].length);
+  const g = [['1152', '115-2 有開'], ['1161', '下次在 116-1（依 115-1 課表推估）'], ['1162', '接在 116-2'], ['1172', '接在 117-2'], ['wait', '全年課，要先排上學期'], ['', '115 學年沒有開']].map(([t, n]) => [t, n, rl.filter(r => when(r, recs) === t)]).filter(x => x[2].length);
   $('reqs').innerHTML = (g.map(([t, n, l]) => `<h3>${n}</h3><div class="list">${l.map(r => `<div class="li"><span>${esc(r.name)} ${tag(r.cat)}</span>${t && t !== 'wait' ? `<button data-a="find" data-id="${t}|${r.base}" data-k="r${r.id}" aria-label="找${esc(r.name)}的班次">找班次</button>` : ''}</div>`).join('')}</div>`).join('') || '<p class="empty">必修都排好了。</p>') +
     `<h3>製作課四選一（算專業選修）</h3><div class="list">${PRODUCTION.map(p => `<div class="li"><span>${p.name}</span>${made.includes(p.name) ? '<span class="tag k-gen">已排</span>' : `<span class="mut">${p.cr} 學分</span>`}</div>`).join('')}</div>`;
   $('gen').innerHTML = `<p class="mut">要有四個不同領域，目前 ${s.gen.domains.length} 個。中國語文至少 2 學分，目前 ${s.gen.zh}。</p><div class="doms">${DOMAINS.map(d => `<span class="${s.gen.domains.includes(d) ? 'ok k-gen' : ''}">${d}</span>`).join('')}</div>`;
   const at = f => { const r = recs.find(r => r.t && !r.dup && f(r)); return r ? tn(r.t) : ''; }, prod = r => ['RTF335', 'RTF391', 'RTF392'].includes(r.base);
   $('path').innerHTML = `<ol class="steps">${[['電影攝製實務（上）', r => r.req === 'RTF246a'], ['電影攝製實務（下）', r => r.req === 'RTF246b'], ['大三製作課（上、下）', r => prod(r) && r.half === 'b'], ['獨立研究或畢業製作（上、下）', r => r.req === 'RTF430b']].map(([n, f]) => { const t = at(f); return `<li class="${t ? 'y k-major' : ''}">${n}<em>${t || '還沒排'}</em></li>`; }).join('')}</ol><p class="mut" style="margin-top:10px">前一步修完才能修下一步，三門都是全年課，所以要跨三個學年。以論文或劇本畢業，經指導老師同意，可以不受製作課擋修。</p>`;
+  catBox(tl, s);
   const wv = tot('waive'), lit = exRecs().filter(x => x.zh).map(x => x.name);
   $('ask').innerHTML = `<div class="asks">${wv ? `<div>免修的 ${wv} 學分能不能算進 128。<label class="ck"><input type="checkbox" data-ch="pe" data-k="pe"${st.pe ? ' checked' : ''}${dis()}>學校說可以算</label></div>` : ''}${lit.length ? `<p>${esc(lit.join('、'))}算「語文通識」還是「人文素養」。開課系統列為語文通識。</p>` : ''}<p>外系超過 34 學分的部分，以及不在 113 計畫表上的廣電系課程，怎麼採計。</p></div>`;
 }
@@ -258,10 +280,14 @@ const toSide = () => { if (innerWidth <= 900) $('tabs').scrollIntoView({ block: 
 
 const newCode = () => 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const saveOld = o => { const d = cleanOld({ k: 'old', ...o }); return d && set(`old-${d.term}-${d.code}`, d); };
+const closeCat = () => { openCat = ''; if ($('catbox').open) $('catbox').close(); };
+$('catbox').addEventListener('close', () => { openCat = ''; }); $('catbox').addEventListener('click', e => { if (e.target === e.currentTarget) closeCat(); }); // 點外面關閉
+addEventListener('hashchange', closeCat);
 const act = {
   year(y) { term(y + ui.term[3]); render(); }, half(h) { term(ui.term.slice(0, 3) + h); render(); },
   term(t) { term(t); go('plan'); }, tab(id) { ui.tab = id; render(); },
-  find(id) { const [t, b] = id.split('|'); $('q').value = ''; ui = { ...ui, ...fresh(), term: t, tab: 'find', base: b }; go('plan'); },
+  cat(id) { openCat = id; render(); }, findcat(id) { closeCat(); $('q').value = ''; ui = { ...ui, ...fresh(), term: '1152', tab: 'find', cat: id }; go('plan'); },
+  find(id) { closeCat(); const [t, b] = id.split('|'); $('q').value = ''; ui = { ...ui, ...fresh(), term: t, tab: 'find', base: b }; go('plan'); },
   slot(id) { const s = id.split('-').map(Number), same = ui.slot?.join() === s.join(); ui.slot = same ? null : s; ui.base = ''; ui.day = ''; ui.shown = 20; ui.tab = 'find'; render(); if (!same) toSide(); },
   f(id) { const [k, v] = id.split('|'); ui[k] = ui[k] === v ? '' : v; if (k === 'cat') ui.dom = ''; if (k === 'day') ui.slot = null; ui.shown = 20; render(); },
   tog(k) { ui[k] = !ui[k]; ui.shown = 20; render(); },
