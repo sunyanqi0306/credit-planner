@@ -5,7 +5,7 @@ import { T, S } from './fold.js';
 
 const MAP = new Map([...T].map((c, i) => [c, [...S][i]]));
 // 比對用的寫法：去標點，繁簡和長得像的字統一
-export const fold = s => [...norm(String(s ?? '')).replace(/^[0o](?=[^a-z\d])/, '').replace(/^[通适][識识城域战]?[:：.]/, '').replace(/[^\p{L}\p{N}]/gu, '')].map(c => MAP.get(c) || c).join('');
+export const fold = s => [...norm(String(s ?? '')).replace(/^[0o](?=[^a-z\d]|ai)/, '').replace(/^[通适][識识城域战]?[:：.]/, '').replace(/[^\p{L}\p{N}]/gu, '')].map(c => MAP.get(c) || c).join('');
 
 // 名稱 a 在讀到的字 b 裡有多像。b 後面多出來的手寫字只扣一點分
 function like(a, b) {
@@ -88,19 +88,24 @@ const fit = pts => { const n = pts.length, mx = pts.reduce((a, p) => a + p[0], 0
 // min：多像才換成正式課名。別校的課表要調高，才不會硬改成世新的課
 export function gridRows(boxes, courses, lines, min = .72) {
   const all = prep(boxes); let head = null;
-  for (const a of all) if (dayOf(a.t) >= 0) { const row = all.filter(b => dayOf(b.t) >= 0 && Math.abs(b.y - a.y) < Math.max(a.h, b.h)); const uniq = [...new Map(row.map(b => [dayOf(b.t), b])).values()]; if (uniq.length >= 3 && (!head || uniq.length > head.length)) head = uniq; }
+  for (const a of all) if (dayOf(a.t) >= 0) { const row = all.filter(b => dayOf(b.t) >= 0 && Math.abs(b.y - a.y) < Math.max(a.h, b.h) * 1.6); const uniq = [...new Map(row.map(b => [dayOf(b.t), b])).values()]; if (uniq.length >= 3 && (!head || uniq.length > head.length)) head = uniq; }
   if (!head) return { grid: false, rows: [] };
   const ax = [0, 7].map(s => { const d = b => dayOf(b.t) || s, f = fit(head.map(b => [d(b), b.x])); return { ...f, s }; }).filter(f => f.k > 0).sort((a, b) => a.err - b.err)[0];
   if (!ax || ax.err > ax.k * .4) return { grid: false, rows: [] };
+  // 每欄寬度可能不同，所以用表頭實際的位置，沒讀到的再推估
+  const known = head.map(b => [dayOf(b.t) || ax.s, b.x]).sort((a, b) => a[0] - b[0]), pos = new Map(known);
+  for (let d = ax.s === 7 ? 1 : 0; d <= (ax.s === 7 ? 7 : 6); d++) if (!pos.has(d)) { const p = known.filter(k => k[0] < d).at(-1), q = known.find(k => k[0] > d); if (p && q) pos.set(d, p[1] + (q[1] - p[1]) * (d - p[0]) / (q[0] - p[0])); else if (d <= 5) pos.set(d, ax.c + ax.k * d); }
+  const cx = [...pos].sort((a, b) => a[1] - b[1]), gap = i => Math.min(i ? cx[i][1] - cx[i - 1][1] : Infinity, i < cx.length - 1 ? cx[i + 1][1] - cx[i][1] : Infinity);
   const top = Math.max(...head.map(b => b.y)), x0 = Math.min(ax.c + ax.k, ...head.map(b => b.x)) - ax.k * .5; // 表頭漏讀星期一也要算進去
   const per = all.filter(b => b.x < x0 && b.y > top).map(b => ({ b, m: b.t.replace(/\s/g, '').match(/^第?(\d{1,2})(?:節|节)?(?:[(（]?\d{1,2}[:：]\d\d.*)?$/) })).filter(x => x.m && +x.m[1] >= 1 && +x.m[1] <= 15).map(x => [+x.m[1], x.b.y]);
   const seq = [...new Map(per.map(p => [p[0], p])).values()].sort((a, b) => a[1] - b[1]).filter((p, i, l) => !i || p[0] > l[i - 1][0]);
   const py = seq.length >= 3 ? fit(seq) : null;
   const at = y => { if (!py) return 0; const i = seq.reduce((b, p, i) => Math.abs(p[1] - y) < Math.abs(seq[b][1] - y) ? i : b, 0), near = seq[i]; return Math.abs(near[1] - y) < py.k * .6 ? near[0] : Math.round((y - py.c) / py.k); };
   // 有格線時，用格子的上下緣判斷從第幾節到第幾節
-  const span = (d, ya, yb) => { if (!lines || !py) return null; const m = ax.c + ax.k * (ax.s === 7 && d === 0 ? 7 : d), l = lines(m - ax.k * .32, m + ax.k * .32), t = l.filter(y => y < ya).at(-1), u = l.find(y => y > yb); if (t === undefined || u === undefined) return null; const p = seq.filter(q => q[1] > t && q[1] < u).map(q => q[0]); return p.length ? [Math.min(...p), Math.max(...p)] : null; };
+  const span = (d, ya, yb) => { if (!lines || !py) return null; const i = cx.findIndex(c => c[0] % 7 === d), m = cx[i][1], l = lines(m - gap(i) * .3, m + gap(i) * .3), t = l.filter(y => y < ya).at(-1), u = l.find(y => y > yb); if (t === undefined || u === undefined) return null; const p = seq.filter(q => q[1] > t && q[1] < u).map(q => q[0]); return p.length ? [Math.min(...p), Math.max(...p)] : null; };
   const cols = new Map();
-  for (const b of all) { if (b.y <= top + b.h * .5 || b.x < x0) continue; const d = Math.round((b.x - ax.c) / ax.k); if (d < 0 || d > 7 || (ax.s === 0 && d > 6)) continue; const k = d % 7; if (!cols.has(k)) cols.set(k, []); cols.get(k).push(b); }
+  for (const b of all) { if (b.y <= top + b.h * .5 || b.x < x0) continue; const i = cx.reduce((m, c, j) => Math.abs(c[1] - b.x) < Math.abs(cx[m][1] - b.x) ? j : m, 0); if (Math.abs(cx[i][1] - b.x) > gap(i) * .75) continue; // 不在任何一天的欄位裡，例如「非同步遠距」
+    if (py && (b.y < seq[0][1] - py.k * (seq[0][0] - 1 + .8) || (seq.length >= 6 && b.y > seq.at(-1)[1] + py.k * 1.2))) continue; const k = cx[i][0] % 7; if (!cols.has(k)) cols.set(k, []); cols.get(k).push(b); }
   const rows = [];
   for (const [day, l] of cols) {
     l.sort((a, b) => a.y - b.y); let g = [];
@@ -113,8 +118,9 @@ export function gridRows(boxes, courses, lines, min = .72) {
   for (const r of rows.sort((a, b) => a.day - b.day || a.from - b.from)) { const p = merged.find(p => p.day === r.day && p.key === r.key && r.from <= p.to + 1); if (p && r.from) { p.to = Math.max(p.to, r.to); p.room ||= r.room; } else merged.push(r); }
   return { grid: true, periods: !!py, rows: merged };
 }
-const ROOM = /^[A-Z]{1,3}\s?-?\d{2,4}[A-Z]?$/i;
+const ROOM = /^[A-Z]{1,3}\s?-?\d{2,4}[A-Z]?$/i, bare = t => t.replace(/\s*[(（]?\s*[每單双雙]?[週周]?\s*[)）]?$/, ''), WEEK = /^[(（]?[每單双雙]?[週周]?[)）]$|^[(（]?[每單双雙][週周]?$/;
 function cell(g, day, at, courses, min) {
+  g = g.filter(b => !WEEK.test(b.t)).map(b => ROOM.test(bare(b.t)) ? { ...b, t: bare(b.t) } : b); if (!g.length) return [];
   // 課名可能折成兩三行。找最像正式課名的連續幾行，一格裡可以有好幾門
   const out = [], used = new Set(), cand = [];
   for (let i = 0; i < g.length; i++) for (let n = 1; n <= 3 && i + n <= g.length; n++) { const t = g.slice(i, i + n).map(b => b.t).join(''), m = closest(t, courses); if (m && m.score >= min && m.k.length >= 2) cand.push({ i, n, m, v: m.score + n * .02 + Math.min(m.k.length, 8) * .01 }); }

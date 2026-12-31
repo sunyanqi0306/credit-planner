@@ -198,7 +198,7 @@ function termRows(raw, cs, t) {
   for (const r of raw) {
     const m = sectionsOf(r, cs), c = m.list[0]; if (!c) { out.push({ name: r.name, opts: [], on: false, no: true, why: `${tn(src(t))} 的課表找不到這門課，請到「找課」加入` }); continue; }
     if (out.some(o => o.code === c.code || (o.base && o.base === baseOf(c.code)))) continue;
-    out.push({ name: clean(c.name), base: baseOf(c.code), code: c.code, opts: m.list.slice(0, 40), on: !has.has(c.code), read: r.name, why: has.has(c.code) ? '這門課已經加入了' : m.tie || m.p < 4 && m.list.length > 1 ? '有好幾班，請選正確的班' : '' });
+    out.push({ name: clean(c.name), base: baseOf(c.code), code: c.code, opts: m.list.slice(0, 40), on: !has.has(c.code) && !(r.day >= 0 && m.p < 4), read: r.name, why: has.has(c.code) ? '這門課已經加入了' : r.day >= 0 && m.p < 4 ? '上課時間和課表對不起來，確認後再勾選' : m.tie ? '有好幾班，請選正確的班' : '' });
   }
   return out;
 }
